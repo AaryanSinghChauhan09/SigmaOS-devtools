@@ -17,7 +17,7 @@ pub enum CommitStep {
     Commit,
     /// Push to remote.
     Push,
-    /// Signoff packages on archlinux.org.
+    /// Signoff packages on mirror.sigmaos.org.
     Signoff,
 }
 

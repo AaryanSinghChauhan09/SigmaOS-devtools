@@ -1,6 +1,6 @@
 //! SigmaOS-devtools component.
 //!
-//! Rust implementation of `archlinux/devtools`: Arch Linux developer
+//! Rust implementation of `archlinux/devtools`: SigmaOS developer
 //! tools (makechrootpkg, commitpkg, extra-x86_64-build, db-update,
 //! ldidd, ...).
 //!
