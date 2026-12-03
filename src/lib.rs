@@ -17,6 +17,7 @@ pub mod chroot;
 pub mod commit;
 pub mod dbupdate;
 pub mod error;
+pub mod signoff;
 
 pub use checkpkg::{check, lint, parse_pkgbuild, Diagnostic, Pkgbuild, Severity};
 pub use chroot::{plan_chroot_build, BuildPlan, ChrootSpec, ChrootStep};
