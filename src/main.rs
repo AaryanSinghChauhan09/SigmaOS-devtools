@@ -23,7 +23,7 @@ fn usage() -> ! {
     eprintln!("  signoff <dir> matrix");
     eprintln!("  commit <pkgbuild> <repo> <message> [--signoff]");
     eprintln!("  chroot");
-    eprintln!("  dbupdate");
+    eprintln!("  dbupdate [repo-dir]   rebuild repo.db.tar.gz (pkgctl db-update)");
     std::process::exit(2);
 }
 
@@ -201,14 +201,28 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         "dbupdate" => {
-            let staged = vec![RepoPackage {
-                filename: "foo-1.0-1-x86_64.pkg.tar.zst".into(),
-                name: "foo".into(),
-                version: "1.0-1".into(),
-            }];
-            let plan = plan_db_update(RepoName::Extra, &staged, &[]);
-            println!("{}\noutputs: {:?}", plan.summary, plan.outputs);
-            ExitCode::SUCCESS
+            if let Some(dir) = rest.first() {
+                // Real mode: rebuild repo.db.tar.gz from staged packages.
+                match sigmaos_devtools::rebuild_repo_db(std::path::Path::new(dir)) {
+                    Ok(n) => {
+                        println!("repo.db.tar.gz rebuilt: {} package(s)", n);
+                        ExitCode::SUCCESS
+                    }
+                    Err(e) => {
+                        eprintln!("dbupdate: {e}");
+                        ExitCode::FAILURE
+                    }
+                }
+            } else {
+                let staged = vec![RepoPackage {
+                    filename: "foo-1.0-1-x86_64.pkg.tar.zst".into(),
+                    name: "foo".into(),
+                    version: "1.0-1".into(),
+                }];
+                let plan = plan_db_update(RepoName::Extra, &staged, &[]);
+                println!("{}\noutputs: {:?}", plan.summary, plan.outputs);
+                ExitCode::SUCCESS
+            }
         }
         _ => usage(),
     }
