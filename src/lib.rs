@@ -12,12 +12,14 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+pub mod checkpkg;
 pub mod chroot;
 pub mod commit;
 pub mod dbupdate;
 pub mod error;
 
-pub use chroot::{BuildPlan, ChrootSpec, ChrootStep, plan_chroot_build};
-pub use commit::{CommitPlan, CommitStep, plan_commit};
-pub use dbupdate::{DbUpdatePlan, RepoName, RepoPackage, plan_db_update};
+pub use checkpkg::{check, lint, parse_pkgbuild, Diagnostic, Pkgbuild, Severity};
+pub use chroot::{plan_chroot_build, BuildPlan, ChrootSpec, ChrootStep};
+pub use commit::{plan_commit, CommitPlan, CommitStep};
+pub use dbupdate::{plan_db_update, DbUpdatePlan, RepoName, RepoPackage};
 pub use error::DevtoolsError;

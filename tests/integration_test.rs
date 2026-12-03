@@ -16,7 +16,11 @@ fn test_commit_plan() {
 
 #[test]
 fn test_db_update_plan() {
-    let staged = vec![RepoPackage { filename: "a-1.pkg.tar.zst".into(), name: "a".into(), version: "1".into() }];
+    let staged = vec![RepoPackage {
+        filename: "a-1.pkg.tar.zst".into(),
+        name: "a".into(),
+        version: "1".into(),
+    }];
     let plan = plan_db_update(RepoName::Core, &staged, &[]);
     assert_eq!(plan.added.len(), 1);
 }

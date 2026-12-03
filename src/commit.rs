@@ -83,7 +83,13 @@ mod tests {
 
     #[test]
     fn test_plan() {
-        let p = plan_commit("/repo/extra/foo/PKGBUILD", "extra", "foo: update to 1.0", true).unwrap();
+        let p = plan_commit(
+            "/repo/extra/foo/PKGBUILD",
+            "extra",
+            "foo: update to 1.0",
+            true,
+        )
+        .unwrap();
         assert!(p.steps.contains(&CommitStep::Signoff));
         assert_eq!(p.steps.last(), Some(&CommitStep::Push));
         assert!(p.signoff);

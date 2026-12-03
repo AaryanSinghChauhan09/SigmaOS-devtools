@@ -136,7 +136,12 @@ pub fn plan_chroot_build(spec: &ChrootSpec) -> Result<BuildPlan, crate::Devtools
         mounts.len(),
         spec.arch
     );
-    Ok(BuildPlan { steps, mounts, makepkg_cmd, summary })
+    Ok(BuildPlan {
+        steps,
+        mounts,
+        makepkg_cmd,
+        summary,
+    })
 }
 
 #[cfg(test)]
@@ -147,13 +152,19 @@ mod tests {
     fn test_plan() {
         let plan = plan_chroot_build(&ChrootSpec::default()).unwrap();
         assert_eq!(plan.steps.len(), 7);
-        assert!(plan.mounts.iter().any(|m| m.target == "/etc/pacman.d/gnupg"));
+        assert!(plan
+            .mounts
+            .iter()
+            .any(|m| m.target == "/etc/pacman.d/gnupg"));
         assert!(plan.makepkg_cmd.contains("makechrootpkg"));
     }
 
     #[test]
     fn test_empty_srcdir_fails() {
-        let spec = ChrootSpec { srcdir: String::new(), ..Default::default() };
+        let spec = ChrootSpec {
+            srcdir: String::new(),
+            ..Default::default()
+        };
         assert!(plan_chroot_build(&spec).is_err());
     }
 }

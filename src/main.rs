@@ -1,6 +1,8 @@
 //! devtools — Arch developer tools CLI.
 
-use sigmaos_devtools::{plan_chroot_build, ChrootSpec, plan_commit, plan_db_update, RepoName, RepoPackage};
+use sigmaos_devtools::{
+    plan_chroot_build, plan_commit, plan_db_update, ChrootSpec, RepoName, RepoPackage,
+};
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -14,7 +16,11 @@ fn main() {
             println!("{}\nsteps: {:?}", plan.summary, plan.steps);
         }
         Some("dbupdate") => {
-            let staged = vec![RepoPackage { filename: "foo-1.0-1-x86_64.pkg.tar.zst".into(), name: "foo".into(), version: "1.0-1".into() }];
+            let staged = vec![RepoPackage {
+                filename: "foo-1.0-1-x86_64.pkg.tar.zst".into(),
+                name: "foo".into(),
+                version: "1.0-1".into(),
+            }];
             let plan = plan_db_update(RepoName::Extra, &staged, &[]);
             println!("{}\noutputs: {:?}", plan.summary, plan.outputs);
         }

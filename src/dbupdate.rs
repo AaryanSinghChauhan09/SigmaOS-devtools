@@ -78,10 +78,7 @@ pub fn plan_db_update(
         .filter(|p| !staged_names.contains(&p.filename))
         .cloned()
         .collect();
-    let outputs = vec![
-        repo.db_file(),
-        format!("{}.files", repo.db_file()),
-    ];
+    let outputs = vec![repo.db_file(), format!("{}.files", repo.db_file())];
     let summary = format!(
         "{}: +{} added, -{} removed → {}",
         match repo {
@@ -95,7 +92,13 @@ pub fn plan_db_update(
         removed.len(),
         outputs.join(", ")
     );
-    DbUpdatePlan { repo, added, removed, outputs, summary }
+    DbUpdatePlan {
+        repo,
+        added,
+        removed,
+        outputs,
+        summary,
+    }
 }
 
 #[cfg(test)]
