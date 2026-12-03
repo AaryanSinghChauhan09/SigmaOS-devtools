@@ -7,7 +7,7 @@
 //! one line per `arch builder` pair, stored in a directory.
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 /// A single signoff entry.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
