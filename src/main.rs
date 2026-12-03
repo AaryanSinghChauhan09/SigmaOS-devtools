@@ -17,6 +17,7 @@ fn usage() -> ! {
     eprintln!("usage: devtools <command> [args]");
     eprintln!("  checkpkg <PKGBUILD>");
     eprintln!("  repocheck <dir>");
+    eprintln!("  repackage <pkg> [--root <dir>] [--localdb <dir>] [--out <dir>]");
     eprintln!("  signoff <dir> list");
     eprintln!("  signoff <dir> sign <pkg> <arch> <builder>");
     eprintln!("  signoff <dir> matrix");
@@ -71,6 +72,48 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             } else {
                 ExitCode::SUCCESS
+            }
+        }
+        "repackage" => {
+            // repackage <pkg> [--root <dir>] [--localdb <dir>] [--out <dir>]
+            let mut pkg: Option<String> = None;
+            let mut root = std::path::PathBuf::from("/");
+            let mut localdb = std::path::PathBuf::from("/var/lib/sigmaos/pacman/local");
+            let mut out = std::path::PathBuf::from(".");
+            let mut i = 0;
+            while i < rest.len() {
+                let flag_val = |i: usize| -> &str {
+                    rest.get(i).map(|s| s.as_str()).unwrap_or_else(|| usage())
+                };
+                match rest[i].as_str() {
+                    "--root" => {
+                        i += 1;
+                        root = std::path::PathBuf::from(flag_val(i));
+                    }
+                    "--localdb" => {
+                        i += 1;
+                        localdb = std::path::PathBuf::from(flag_val(i));
+                    }
+                    "--out" => {
+                        i += 1;
+                        out = std::path::PathBuf::from(flag_val(i));
+                    }
+                    p => pkg = Some(p.to_string()),
+                }
+                i += 1;
+            }
+            let Some(pkg) = pkg else {
+                usage();
+            };
+            match sigmaos_devtools::repackage(&pkg, &root, &localdb, &out) {
+                Ok(path) => {
+                    println!("Repackaged {} → {}", pkg, path.display());
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("repackage: {e}");
+                    ExitCode::FAILURE
+                }
             }
         }
         "signoff" => {

@@ -14,4 +14,8 @@ pub enum DevtoolsError {
     /// I/O error.
     #[error("io error: {0}")]
     Io(#[from] std::io::Error),
+
+    /// Generic operation failure.
+    #[error("{0}")]
+    Other(String),
 }
