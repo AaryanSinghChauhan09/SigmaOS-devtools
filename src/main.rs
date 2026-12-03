@@ -16,6 +16,7 @@ use std::process::ExitCode;
 fn usage() -> ! {
     eprintln!("usage: devtools <command> [args]");
     eprintln!("  checkpkg <PKGBUILD>");
+    eprintln!("  repocheck <dir>");
     eprintln!("  signoff <dir> list");
     eprintln!("  signoff <dir> sign <pkg> <arch> <builder>");
     eprintln!("  signoff <dir> matrix");
@@ -37,26 +38,36 @@ fn main() -> ExitCode {
             if rest.len() != 1 {
                 usage();
             }
-            let text = match std::fs::read_to_string(&rest[0]) {
-                Ok(t) => t,
-                Err(e) => {
-                    eprintln!("cannot read {}: {e}", rest[0]);
-                    return ExitCode::FAILURE;
-                }
-            };
-            // Parse once for structured diagnostics via lint(), which
-            // shares the checkpkg rules.
-            let pkg = parse_pkgbuild(&text);
-            let diags = lint(&pkg);
-            let mut errors = 0usize;
-            for d in &diags {
-                if d.severity == Severity::Error {
-                    errors += 1;
-                }
-                println!("{:?} {}: {}", d.severity, d.rule, d.message);
+            ExitCode::from(lint_path(std::path::Path::new(&rest[0])) as u8)
+        }
+        "repocheck" => {
+            // repocheck <dir>: lint every PKGBUILD under <dir>.
+            if rest.len() != 1 {
+                usage();
             }
-            println!("{} diagnostics ({} errors)", diags.len(), errors);
-            if errors > 0 {
+            let root = std::path::Path::new(&rest[0]);
+            let mut files = Vec::new();
+            collect_pkgbuilds(root, &mut files);
+            if files.is_empty() {
+                eprintln!("repocheck: no PKGBUILD files under {}", root.display());
+                return ExitCode::FAILURE;
+            }
+            files.sort();
+            let mut total_errors = 0usize;
+            let mut total_diags = 0usize;
+            for f in &files {
+                let (errors, diags) = lint_file(f);
+                total_errors += errors;
+                total_diags += diags;
+                println!("{}: {} diagnostics ({} errors)", f.display(), diags, errors);
+            }
+            println!(
+                "{} PKGBUILDs checked: {} diagnostics, {} errors",
+                files.len(),
+                total_diags,
+                total_errors
+            );
+            if total_errors > 0 {
                 ExitCode::FAILURE
             } else {
                 ExitCode::SUCCESS
@@ -157,5 +168,55 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         _ => usage(),
+    }
+}
+
+/// Lint a PKGBUILD file; prints diagnostics. Returns 0/1 for exit code.
+fn lint_path(path: &std::path::Path) -> u8 {
+    let (errors, diags) = lint_file(path);
+    println!("{} diagnostics ({} errors)", diags, errors);
+    u8::from(errors > 0)
+}
+
+/// Lint a single PKGBUILD; returns (errors, total diagnostics).
+fn lint_file(path: &std::path::Path) -> (usize, usize) {
+    let text = match std::fs::read_to_string(path) {
+        Ok(t) => t,
+        Err(e) => {
+            eprintln!("cannot read {}: {e}", path.display());
+            return (1, 0);
+        }
+    };
+    // Parse once for structured diagnostics via lint(), which
+    // shares the checkpkg rules.
+    let pkg = parse_pkgbuild(&text);
+    let diags = lint(&pkg);
+    let mut errors = 0usize;
+    for d in &diags {
+        if d.severity == Severity::Error {
+            errors += 1;
+        }
+        println!("{:?} {}: {}", d.severity, d.rule, d.message);
+    }
+    (errors, diags.len())
+}
+
+/// Recursively collect files named `PKGBUILD` under `dir`,
+/// skipping VCS/build dirs.
+fn collect_pkgbuilds(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in rd.flatten() {
+        let path = entry.path();
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if path.is_dir() {
+            if !matches!(name.as_ref(), ".git" | "target" | "src" | "pkg") {
+                collect_pkgbuilds(&path, out);
+            }
+        } else if name == "PKGBUILD" {
+            out.push(path);
+        }
     }
 }
