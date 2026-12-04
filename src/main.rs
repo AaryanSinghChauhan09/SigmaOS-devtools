@@ -3,13 +3,13 @@
 //! Commands:
 //!   checkpkg <PKGBUILD>                    lint a PKGBUILD
 //!   signoff <dir> list|sign|matrix ...     arch-signoff store ops
-//!   commit <pkgbuild> <repo> <msg> [--signoff]   commitpkg plan
+//!   commit <PKGBUILD> <repo> <msg> [--signoff] [--push]  commitpkg
 //!   chroot [chroot build-dir ...]        makechrootpkg build (delegates to sigmaos-makechrootpkg)
 //!   dbupdate                                db-update plan
 
 use sigmaos_devtools::{
-    lint, parse_pkgbuild, plan_chroot_build, plan_commit, plan_db_update, signoff::SignoffStore,
-    ChrootSpec, RepoName, RepoPackage, Severity,
+    lint, parse_pkgbuild, plan_chroot_build, plan_db_update, signoff::SignoffStore, ChrootSpec,
+    RepoName, RepoPackage, Severity,
 };
 use std::process::ExitCode;
 
@@ -21,7 +21,7 @@ fn usage() -> ! {
     eprintln!("  signoff <dir> list");
     eprintln!("  signoff <dir> sign <pkg> <arch> <builder>");
     eprintln!("  signoff <dir> matrix");
-    eprintln!("  commit <pkgbuild> <repo> <message> [--signoff]");
+    eprintln!("  commit <PKGBUILD> <repo> <message> [--signoff] [--push]");
     eprintln!("  chroot");
     eprintln!("  dbupdate [repo-dir]   rebuild repo.db.tar.gz (pkgctl db-update)");
     std::process::exit(2);
@@ -174,17 +174,19 @@ fn main() -> ExitCode {
             }
         }
         "commit" => {
+            // commit <PKGBUILD> <repo> <msg> [--signoff] [--push]
             if rest.len() < 3 {
                 usage();
             }
             let signoff = rest.iter().any(|a| a == "--signoff");
-            match plan_commit(&rest[0], &rest[1], &rest[2], signoff) {
-                Ok(plan) => {
-                    println!("{}\nsteps: {:?}", plan.summary, plan.steps);
+            let push = rest.iter().any(|a| a == "--push");
+            match execute_commit(&rest[0], &rest[1], &rest[2], signoff, push) {
+                Ok(msg) => {
+                    println!("{msg}");
                     ExitCode::SUCCESS
                 }
                 Err(e) => {
-                    eprintln!("{e}");
+                    eprintln!("commit: {e}");
                     ExitCode::FAILURE
                 }
             }
@@ -294,4 +296,102 @@ fn collect_pkgbuilds(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
             out.push(path);
         }
     }
+}
+
+/// Run the commitpkg workflow for real: lint → git add/commit →
+/// optional signoff → optional push. Does not build the source
+/// package (upstream `makepkg --source` is left to the caller).
+fn execute_commit(
+    pkgbuild: &str,
+    repo: &str,
+    message: &str,
+    signoff: bool,
+    push: bool,
+) -> Result<String, String> {
+    let path = std::path::Path::new(pkgbuild);
+    if !path.is_file() {
+        return Err(format!("PKGBUILD not found: {pkgbuild}"));
+    }
+    // 1. Lint.
+    let text = std::fs::read_to_string(path).map_err(|e| format!("read {pkgbuild}: {e}"))?;
+    let pkg = parse_pkgbuild(&text);
+    let errors = lint(&pkg)
+        .iter()
+        .filter(|d| d.severity == Severity::Error)
+        .count();
+    if errors > 0 {
+        return Err(format!(
+            "PKGBUILD has {errors} lint error(s); fix before committing"
+        ));
+    }
+    // 2. Git commit in the PKGBUILD's directory.
+    let dir = path.parent().unwrap_or_else(|| std::path::Path::new("."));
+    let git = |args: &[&str]| -> Result<String, String> {
+        let out = std::process::Command::new("git")
+            .arg("-C")
+            .arg(dir)
+            .args(args)
+            .output()
+            .map_err(|e| format!("git {}: {e}", args.join(" ")))?;
+        if out.status.success() {
+            Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+        } else {
+            Err(format!(
+                "git {} failed: {}",
+                args.join(" "),
+                String::from_utf8_lossy(&out.stderr).trim()
+            ))
+        }
+    };
+    git(&["rev-parse", "--is-inside-work-tree"])?;
+    let status = git(&["status", "--porcelain"])?;
+    if status.is_empty() {
+        return Err("nothing to commit".into());
+    }
+    git(&["add", "-A"])?;
+    let msg = format!("[{repo}] {message}");
+    git(&["commit", "-m", &msg])?;
+    let mut report = format!("committed: {msg}");
+    // 3. Optional signoff.
+    if signoff {
+        let pkgname = pkg
+            .get("pkgname")
+            .map(str::to_string)
+            .or_else(|| pkg.list("pkgname").first().cloned())
+            .ok_or("PKGBUILD has no pkgname")?;
+        let arch = pkg
+            .get("arch")
+            .unwrap_or(std::env::consts::ARCH)
+            .to_string();
+        let builder = std::env::var("SIGMAOS_BUILDER")
+            .ok()
+            .or_else(|| std::env::var("USER").ok())
+            .unwrap_or_else(|| "unknown".into());
+        let store_dir = std::env::var("SIGMAOS_SIGNOFF_DIR")
+            .ok()
+            .map(std::path::PathBuf::from)
+            .or_else(|| {
+                std::env::var("HOME")
+                    .ok()
+                    .map(|h| std::path::PathBuf::from(h).join(".local/share/sigmaos/signoffs"))
+            })
+            .ok_or("cannot determine signoff dir (set SIGMAOS_SIGNOFF_DIR)")?;
+        let store = SignoffStore::new(&store_dir);
+        let added = store
+            .sign(&pkgname, &arch, &builder)
+            .map_err(|e| format!("signoff: {e}"))?;
+        report.push_str(&format!(
+            "\nsignoff {} {} by {}: {}",
+            pkgname,
+            arch,
+            builder,
+            if added { "added" } else { "already present" }
+        ));
+    }
+    // 4. Optional push.
+    if push {
+        git(&["push"])?;
+        report.push_str("\npushed");
+    }
+    Ok(report)
 }
