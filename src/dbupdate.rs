@@ -147,7 +147,7 @@ pub fn pkginfo_to_desc(pkginfo: &str) -> String {
     }
 
     let mut out = String::new();
-    let mut emit_scalar = |tag: &str, key: &str, out: &mut String| {
+    let emit_scalar = |tag: &str, key: &str, out: &mut String| {
         if let Some(v) = scalars.get(key) {
             if !v.is_empty() {
                 out.push_str(&format!("%{tag}%\n{v}\n"));

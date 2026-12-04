@@ -4,7 +4,7 @@
 //!   checkpkg <PKGBUILD>                    lint a PKGBUILD
 //!   signoff <dir> list|sign|matrix ...     arch-signoff store ops
 //!   commit <pkgbuild> <repo> <msg> [--signoff]   commitpkg plan
-//!   chroot                                  makechrootpkg build plan
+//!   chroot [chroot build-dir ...]        makechrootpkg build (delegates to sigmaos-makechrootpkg)
 //!   dbupdate                                db-update plan
 
 use sigmaos_devtools::{
@@ -190,6 +190,24 @@ fn main() -> ExitCode {
             }
         }
         "chroot" => {
+            // With args, delegate to the makechrootpkg binary when it is
+            // on PATH (upstream `devtools` chrootbuild semantics).
+            if !rest.is_empty() {
+                if let Ok(path) = std::env::var("PATH") {
+                    for dir in std::env::split_paths(&path) {
+                        let cand = dir.join("sigmaos-makechrootpkg");
+                        if cand.is_file() {
+                            let status = std::process::Command::new(&cand).args(rest).status();
+                            return match status {
+                                Ok(s) if s.success() => ExitCode::SUCCESS,
+                                _ => ExitCode::FAILURE,
+                            };
+                        }
+                    }
+                }
+                eprintln!("devtools: sigmaos-makechrootpkg not found on PATH");
+                return ExitCode::FAILURE;
+            }
             let plan = match plan_chroot_build(&ChrootSpec::default()) {
                 Ok(p) => p,
                 Err(e) => {
