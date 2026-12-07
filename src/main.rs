@@ -371,9 +371,14 @@ fn execute_commit(
             .ok()
             .map(std::path::PathBuf::from)
             .or_else(|| {
-                std::env::var("HOME")
+                std::env::var("XDG_DATA_HOME")
                     .ok()
-                    .map(|h| std::path::PathBuf::from(h).join(".local/share/sigmaos/signoffs"))
+                    .map(|d| std::path::PathBuf::from(d).join("sigmaos/signoffs"))
+                    .or_else(|| {
+                        std::env::var("HOME").ok().map(|h| {
+                            std::path::PathBuf::from(h).join(".local/share/sigmaos/signoffs")
+                        })
+                    })
             })
             .ok_or("cannot determine signoff dir (set SIGMAOS_SIGNOFF_DIR)")?;
         let store = SignoffStore::new(&store_dir);
