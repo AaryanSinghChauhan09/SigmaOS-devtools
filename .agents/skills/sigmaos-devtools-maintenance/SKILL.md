@@ -1,6 +1,6 @@
 ---
 name: sigmaos-devtools-maintenance
-description: Maintain SigmaOS-devtools (system): Arch devtools port — chroot builds, db-update, commitpkg
+description: "Maintain SigmaOS-devtools (system): Arch devtools port — chroot builds, db-update, commitpkg"
 ---
 
 # SigmaOS-devtools Maintenance & Parity Skill
