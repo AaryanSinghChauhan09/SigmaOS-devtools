@@ -8,8 +8,7 @@ upstream = ["https://github.com/archlinux/devtools"]
 
 [contract]
 provides = ["chroot-build", "db-update", "commit-pkg"]
-depends_on = ["pacman-contrib"]
-
+depends_on = ["SigmaOS-pacman-contrib"]
 [maturity]
 status = "Beta"
 test_evidence = "cargo test: devtools core tests pass"
