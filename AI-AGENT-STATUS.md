@@ -8,10 +8,10 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-devtools
 - **Description:** Arch devtools port — chroot builds, db-update, commitpkg
-- **Implementation:** Rust — 10 source file(s), ~2227 LOC + 1 shell script(s), ~77 LOC
+- **Implementation:** Rust — 10 source file(s), ~2227 LOC + 1 shell script(s), ~78 LOC
 - **Language:** rust · **Maturity:** Beta
 - **Tests:** `tests/` present · **CI workflows:** 2
-- **Last commit:** docs: sync wiki depends_on from component contract (2026-12-22)
+- **Last commit:** fix: define root before repo_of so check resolves deps under set -u (2026-12-22)
 - **Working tree:** clean
 
 ## Connection status
