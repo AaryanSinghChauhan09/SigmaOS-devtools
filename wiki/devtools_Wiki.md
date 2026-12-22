@@ -8,7 +8,7 @@ SigmaOS-devtools is a SigmaOS component. **Language:** rust · **Tier:** 2 · **
 
 **Provides:** `chroot-build`, `db-update`, `commit-pkg`
 
-**Depends on:** `pacman-contrib`
+**Depends on:** `SigmaOS-pacman-contrib`
 
 **License:** GPL-3.0-or-later · **Maturity:** Beta
 
