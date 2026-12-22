@@ -6,7 +6,7 @@ Arch devtools port — chroot builds, db-update, commitpkg
 
 SigmaOS-devtools is a SigmaOS component. **Language:** rust · **Tier:** 2 · **Stability:** beta
 
-**Provides:** `chroot-build` `db-update` `commit-pkg`
+**Provides:** `chroot-build`, `db-update`, `commit-pkg`
 
 **Depends on:** `pacman-contrib`
 
