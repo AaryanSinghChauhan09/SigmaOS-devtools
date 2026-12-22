@@ -5,7 +5,7 @@
 - **Implementation:** Rust crate — 9 source file(s), ~2201 non-empty LOC
 - **Tests:** `tests/` present
 - **Provides:** `chroot-build`, `db-update`, `commit-pkg`
-- **Depends on:** `pacman-contrib`
+- **Depends on:** `SigmaOS-pacman-contrib`
 
 ## CLI
 
