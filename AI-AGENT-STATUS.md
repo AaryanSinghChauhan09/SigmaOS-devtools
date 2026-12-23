@@ -11,7 +11,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Implementation:** Rust — 10 source file(s), ~2227 LOC + 1 shell script(s), ~78 LOC
 - **Language:** rust · **Maturity:** Beta
 - **Tests:** `tests/` present · **CI workflows:** 2
-- **Last commit:** docs: regenerate README from component state (2026-12-23)
+- **Last commit:** chore(manifest): align component.name with repository name (2026-12-23)
 - **Working tree:** clean
 
 ## Connection status
