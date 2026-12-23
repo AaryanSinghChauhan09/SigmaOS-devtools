@@ -64,4 +64,4 @@ rather than hand-editing._
 
 ## Depends on
 
-- [SigmaOS-pacman-contrib](https://github.com/AaryanSinghChauhan09/SigmaOS-pacman-contrib) — declared dependency
+- [SigmaOS-pacman-contrib](https://github.com/AaryanSinghChauhan09/SigmaOS-pacman-contrib) — pacman-contrib utilities for SigmaOS. Provides additional utilities that extend pacman's functionality. Inspired by Arch Linux pacman-contrib.
