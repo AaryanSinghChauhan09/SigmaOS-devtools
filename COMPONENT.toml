@@ -4,6 +4,7 @@ tier = 2
 stability = "beta"
 language = "rust"
 description = "Arch devtools port — chroot builds, db-update, commitpkg"
+license = "GPL-3.0-or-later"
 upstream = ["https://github.com/archlinux/devtools"]
 
 [contract]
