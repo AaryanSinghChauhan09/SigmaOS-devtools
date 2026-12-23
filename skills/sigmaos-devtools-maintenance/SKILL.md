@@ -21,7 +21,7 @@ Use this skill whenever modifying `SigmaOS-devtools` code, tests, manifests, or 
 | **License** | GPL-3.0-or-later |
 | **Tier** | Tier 2 |
 | **Provides** | "chroot-build", "db-update", "commit-pkg" |
-| **Depends on** | "pacman-contrib" |
+| **Depends on** | "SigmaOS-pacman-contrib" |
 
 ## 2. Current Status
 
