@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 //! devtools — SigmaOS developer tools CLI.
 //!
 //! Commands:
